@@ -1,0 +1,46 @@
+/* راست‌چین کردن تمام المان‌ها */
+* {
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+/* راست‌چین کردن متن‌ها */
+body,
+div,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+span,
+a {
+  direction: rtl;
+  text-align: right;
+}
+
+/* راست‌چین کردن لیست‌ها */
+ul,
+ol {
+  direction: rtl;
+  text-align: right;
+}
+
+/* راست‌چین کردن جداول */
+table {
+  direction: rtl;
+}
+
+th,
+td {
+  text-align: right;
+}
+
+/* راست‌چین کردن فرم‌ها */
+input,
+textarea,
+select {
+  direction: rtl;
+  text-align: right;
+}
