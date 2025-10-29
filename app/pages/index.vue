@@ -1,29 +1,31 @@
 <template>
   <div class="bg-[#f0f5f9] dark:bg-[#16293E] py-0 px-4 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto">
-      <div class="mt-6 grid grid-cols-1 lg:grid-cols-10 gap-4">
+      <div class="mt-6 grid grid-cols-1 lg:grid-cols-10 gap-4 h-full">
         <!-- دسکتاپ: باکس لیست سمت راست -->
         <div class="lg:col-span-3 lg:order-1 order-2 hidden lg:block">
           <div
             class="bg-white dark:bg-[#111C2D] rounded-[10px] shadow-sm border border-gray-200 dark:border-gray-800 p-6"
           >
             <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-3">
-              هزینه‌های ساختمان
+              لیست سوره‌ها و صفحات
             </h3>
 
             <div
-              v-for="(yearData, yIndex) in buildingData"
-              :key="yIndex"
+              v-for="(surah, sIndex) in quranData"
+              :key="sIndex"
               class="mb-3"
             >
               <button
-                @click="toggleYear(yIndex)"
+                @click="toggleSurah(sIndex)"
                 class="w-full flex justify-between items-center p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg text-gray-800 dark:text-gray-200 font-semibold"
               >
-                <span>سال {{ yearData.year }}</span>
+                <span
+                  >{{ surah.surah_name }} (سوره {{ surah.surah_number }})</span
+                >
                 <Icon
                   :name="
-                    openYearIndex === yIndex
+                    openSurahIndex === sIndex
                       ? 'heroicons:chevron-up'
                       : 'heroicons:chevron-down'
                   "
@@ -31,139 +33,61 @@
                 />
               </button>
 
-              <!-- آکاردیون ماه‌ها -->
-              <div v-if="openYearIndex === yIndex" class="mt-2 pl-2 space-y-2">
+              <!-- آکاردیون صفحات -->
+              <div v-if="openSurahIndex === sIndex" class="mt-2 pl-2 space-y-2">
                 <div
-                  v-for="(month, mIndex) in yearData.expenses"
-                  :key="mIndex"
+                  v-for="(pageNumber, pageIndex) in Object.keys(
+                    surah.page || {}
+                  )"
+                  :key="pageIndex"
                   class="border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-gray-50 dark:bg-gray-800"
                 >
                   <button
-                    @click="toggleMonth(mIndex)"
+                    @click="selectPage(surah, pageNumber)"
                     class="w-full flex justify-between items-center text-sm text-gray-800 dark:text-gray-200 font-medium"
                   >
-                    <span>{{ month.month }}</span>
+                    <span>صفحه {{ pageNumber }}</span>
                     <Icon
                       :name="
-                        openMonthIndex === mIndex && openYearIndex === yIndex
+                        selectedPage?.surah === surah &&
+                        selectedPage?.page === pageNumber
                           ? 'heroicons:chevron-up'
                           : 'heroicons:chevron-down'
                       "
                       class="w-4 h-4"
                     />
                   </button>
-
-                  <div
-                    v-if="openMonthIndex === mIndex && openYearIndex === yIndex"
-                    class="mt-2 bg-gray-100 dark:bg-gray-900 rounded p-2"
-                  >
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">
-                      جمع ماه: {{ month.total_month.toLocaleString() }} تومان
-                    </p>
-                    <button
-                      @click="selectMonth(month)"
-                      class="w-full bg-blue-600 hover:bg-blue-700 text-white py-1 rounded text-xs"
-                    >
-                      نمایش جزئیات
-                    </button>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <!-- باکس اصلی (نمودار و جدول) -->
+
+        <!-- باکس اصلی (نمایش متن صفحه) -->
         <div class="lg:col-span-7 lg:order-2 order-1">
           <div
             class="bg-white dark:bg-[#111C2D] rounded-[10px] shadow-sm border border-gray-200 dark:border-gray-800 p-6 relative"
           >
             <h2 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
               {{
-                showChart
-                  ? "نمودار هزینه‌های " + (selectedMonth?.month || "")
-                  : "جدول هزینه‌های " + (selectedMonth?.month || "")
+                selectedPage
+                  ? `صفحه ${selectedPage.page} - ${selectedPage.surah.surah_name}`
+                  : "لطفاً یک صفحه از سمت راست انتخاب کنید"
               }}
             </h2>
 
-            <!-- دسکتاپ: دکمه سوییچ نمودار/جدول -->
-            <div v-if="selectedMonth" class="mb-4">
-              <button
-                @click="toggleView"
-                class="flex items-center space-x-2 rtl:space-x-reverse px-4 py-2 bg-blue-100 dark:bg-blue-900/30 hover:bg-blue-200 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-lg transition-colors duration-200 text-sm font-medium"
-              >
-                <span>{{ showChart ? "نمایش جدول" : "نمایش نمودار" }}</span>
-                <Icon
-                  :name="
-                    showChart ? 'heroicons:table-cells' : 'heroicons:chart-pie'
-                  "
-                  class="w-4 h-4"
-                />
-              </button>
-            </div>
-
-            <div v-if="selectedMonth">
-              <div v-if="showChart">
-                <PieChart :monthData="selectedMonth" />
-              </div>
-
-              <div v-else>
-                <div class="overflow-x-auto">
-                  <table
-                    class="min-w-full divide-y divide-gray-200 dark:divide-gray-700"
-                  >
-                    <thead>
-                      <tr>
-                        <th
-                          class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
-                        >
-                          نام
-                        </th>
-                        <th
-                          class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
-                        >
-                          مبلغ
-                        </th>
-                        <th
-                          class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
-                        >
-                          توضیحات
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody
-                      class="divide-y divide-gray-200 dark:divide-gray-700"
-                    >
-                      <tr
-                        v-for="item in selectedMonth.list_expense"
-                        :key="item.name + item.amount"
-                      >
-                        <td
-                          class="px-4 py-3 text-sm text-gray-800 dark:text-gray-200"
-                        >
-                          {{ item.name }}
-                        </td>
-                        <td
-                          class="px-4 py-3 text-sm text-gray-800 dark:text-gray-200"
-                        >
-                          {{ item.amount.toLocaleString() }}
-                        </td>
-                        <td
-                          class="px-4 py-3 text-sm text-gray-800 dark:text-gray-200"
-                        >
-                          {{ item.description }}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+            <div
+              v-if="selectedPage"
+              class="prose dark:prose-invert text-right leading-relaxed whitespace-pre-wrap"
+            >
+              {{ selectedPage.text }}
             </div>
 
             <div
               v-else
               class="text-gray-500 dark:text-gray-300 text-center py-10"
             >
-              لطفاً یک ماه از سمت راست انتخاب کنید
+              لطفاً یک صفحه از سمت راست انتخاب کنید
             </div>
           </div>
         </div>
@@ -186,22 +110,18 @@
         </button>
 
         <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-3">
-          هزینه‌های ساختمان
+          لیست سوره‌ها و صفحات
         </h3>
 
-        <div
-          v-for="(yearData, yIndex) in buildingData"
-          :key="yIndex"
-          class="mb-3"
-        >
+        <div v-for="(surah, sIndex) in quranData" :key="sIndex" class="mb-3">
           <button
-            @click="toggleYear(yIndex)"
+            @click="toggleSurah(sIndex)"
             class="w-full flex justify-between items-center p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg text-gray-800 dark:text-gray-200 font-semibold"
           >
-            <span>سال {{ yearData.year }}</span>
+            <span>{{ surah.surah_name }} (سوره {{ surah.surah_number }})</span>
             <Icon
               :name="
-                openYearIndex === yIndex
+                openSurahIndex === sIndex
                   ? 'heroicons:chevron-up'
                   : 'heroicons:chevron-down'
               "
@@ -209,23 +129,24 @@
             />
           </button>
 
-          <div v-if="openYearIndex === yIndex" class="mt-2 pl-2 space-y-2">
+          <div v-if="openSurahIndex === sIndex" class="mt-2 pl-2 space-y-2">
             <div
-              v-for="(month, mIndex) in yearData.expenses"
-              :key="mIndex"
+              v-for="(pageNumber, pageIndex) in Object.keys(surah.page || {})"
+              :key="pageIndex"
               class="border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-gray-50 dark:bg-gray-800"
             >
               <button
                 @click="
-                  selectMonth(month);
+                  selectPage(surah, pageNumber);
                   mobileListOpen = false;
                 "
                 class="w-full flex justify-between items-center text-sm text-gray-800 dark:text-gray-200 font-medium"
               >
-                <span>{{ month.month }}</span>
+                <span>صفحه {{ pageNumber }}</span>
                 <Icon
                   :name="
-                    selectedMonth === month
+                    selectedPage?.surah === surah &&
+                    selectedPage?.page === pageNumber
                       ? 'heroicons:chevron-up'
                       : 'heroicons:chevron-down'
                   "
@@ -251,13 +172,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import PieChart from "@/components/PieChart.vue";
-import buildingData from "@/assets/json/expenses.json";
+import quranData from "@/assets/json/sura_taha_pages.json"; // فرض می‌کنیم فایل JSON شما این اسم را دارد
 
-const openYearIndex = ref<number | null>(null);
-const openMonthIndex = ref<number | null>(null);
-const selectedMonth = ref<any>(null);
-const showChart = ref(true);
+const openSurahIndex = ref<number | null>(null);
+const selectedPage = ref<any>(null);
 
 // موبایل
 const mobileListOpen = ref(false);
@@ -273,20 +191,29 @@ onMounted(() => {
 });
 
 // توابع کنترل آکاردیون
-const toggleYear = (index: number) => {
-  openYearIndex.value = openYearIndex.value === index ? null : index;
-  openMonthIndex.value = null;
+const toggleSurah = (index: number) => {
+  openSurahIndex.value = openSurahIndex.value === index ? null : index;
 };
 
-const toggleMonth = (index: number) => {
-  openMonthIndex.value = openMonthIndex.value === index ? null : index;
-};
-
-const selectMonth = (monthData: any) => {
-  selectedMonth.value = monthData;
-};
-
-const toggleView = () => {
-  showChart.value = !showChart.value;
+// انتخاب صفحه
+const selectPage = (surah: any, pageNumber: string) => {
+  selectedPage.value = {
+    surah,
+    page: pageNumber,
+    text: surah.page[pageNumber], // متن صفحه از JSON
+  };
 };
 </script>
+
+<!-- <style scoped>
+@reference "tailwindcss";
+
+/* حالا می‌توانید از @apply یا متغیرهای Tailwind استفاده کنید */
+.prose {
+  @apply text-right leading-relaxed;
+}
+
+.whitespace-pre-wrap {
+  white-space: pre-wrap;
+}
+</style> -->
